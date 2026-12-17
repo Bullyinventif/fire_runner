@@ -483,9 +483,23 @@ gdjs.SanctuaireCode.GDBoutonEcranObjects4= [];
 gdjs.SanctuaireCode.GDBoutonEcranObjects5= [];
 gdjs.SanctuaireCode.GDBoutonEcranObjects6= [];
 gdjs.SanctuaireCode.GDBoutonEcranObjects7= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects1= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects2= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects3= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects4= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects5= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects6= [];
+gdjs.SanctuaireCode.GDTexteReglageObjects7= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects1= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects2= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects3= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects4= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects5= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects6= [];
+gdjs.SanctuaireCode.GDBoutonTailleObjects7= [];
 
 
-gdjs.SanctuaireCode.userFunc0x1487300 = function GDJSInlineCode(runtimeScene) {
+gdjs.SanctuaireCode.userFunc0xe37190 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   // Calque d'obscurite : tout est sombre sauf autour des lumieres.
   const ambiance = runtimeScene.getVariables().get('Zone').getChild('Ambiance').getAsString().split(';').map(Number);
@@ -506,14 +520,14 @@ gdjs.SanctuaireCode.eventsList0 = function(runtimeScene) {
 {
 
 
-gdjs.SanctuaireCode.userFunc0x1487300(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xe37190(runtimeScene);
 
 }
 
 
 };gdjs.SanctuaireCode.mapOfEmptyGDCoinObjects = Hashtable.newFrom({"Coin": []});
 gdjs.SanctuaireCode.mapOfEmptyGDBrasierObjects = Hashtable.newFrom({"Brasier": []});
-gdjs.SanctuaireCode.userFunc0xd65c28 = function GDJSInlineCode(runtimeScene) {
+gdjs.SanctuaireCode.userFunc0xec1130 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const game = runtimeScene.getGame(), R = gdjs.RuntimeGameRenderer;
   // ---------- Taille du jeu selon l'ecran
@@ -528,7 +542,27 @@ gdjs.SanctuaireCode.userFunc0xd65c28 = function GDJSInlineCode(runtimeScene) {
   }
   const W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), ech = game.lampyreEchelle || 1;
   const calque = runtimeScene.hasLayer('UI') ? 'UI' : '', cam = runtimeScene.getLayer(calque);
-  cam.setCameraX(W / 2); if (calque) cam.setCameraY(H / 2);
+
+  // ---------- Taille de l'interface : automatique selon l'ecran, puis choix du joueur (garde sur l'appareil)
+  // game.lampyreUI = zoom du calque UI ; lampyreUW, lampyreUH = largeur et hauteur a utiliser pour placer l'interface.
+  const S = gdjs.evtTools.storage, NIVEAUX = [['Très petite', 0.65], ['Petite', 0.8], ['Normale', 1], ['Grande', 1.25], ['Très grande', 1.55]];
+  if (game.lampyreTouch === undefined) game.lampyreTouch = gdjs.evtTools.common.isMobile();
+  if (game.lampyreTaille === undefined) {
+    game.lampyreTaille = 2;
+    if (S.elementExistsInJSONFile('LampyreReglages', 'Taille')) { const v = new gdjs.Variable(); S.readNumberFromJSONFile('LampyreReglages', 'Taille', runtimeScene, v); const n = Math.round(v.getAsNumber()); if (n >= 0 && n < NIVEAUX.length) game.lampyreTaille = n; }
+  }
+  const regler = () => {
+    const u = NIVEAUX[game.lampyreTaille][1], auto = Math.max(game.lampyreTouch ? 0.85 : 1, Math.min(0.52 / ech, 1.3));
+    const ui = game.lampyreUI = Math.max(0.55, Math.min(auto * u, W / 664, H / 470));
+    game.lampyreUW = W / ui; game.lampyreUH = H / ui;
+    // Commandes tactiles en pixels du jeu : 82 et 66 vrais pixels en taille normale
+    const m = Math.min(W, H), J = Math.max(100, Math.min(82 / ech, m * 0.2)) * u, B = Math.max(84, Math.min(66 / ech, m * 0.16)) * u;
+    game.lampyreCmd = { J: Math.min(J, W * 0.36), B: Math.min(B, W * 0.3), bas: game.lampyreDebout ? Math.round(H * 0.07) : 34 };
+  };
+  regler();
+  const ui = calque ? game.lampyreUI : 1;
+  if (calque) { cam.setCameraZoom(ui); cam.setCameraY(H / ui / 2); }
+  cam.setCameraX(W / ui / 2);
 
   // ---------- Bouton agrandir. Le navigateur n'accepte le plein ecran que dans un vrai toucher : on ecoute donc la page.
   if (!game.lampyreEcran) {
@@ -558,10 +592,55 @@ gdjs.SanctuaireCode.userFunc0xd65c28 = function GDJSInlineCode(runtimeScene) {
   if (!bouton) { bouton = runtimeScene.createObject('BoutonEcran'); bouton.setLayer(calque); bouton.setZOrder(62); }
   const installe = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   const visible = !installe && (titre || (game.lampyreTouch && vars.get('State').getAsString() === 'play'));
-  const t = Math.round(Math.max(48, Math.min(46 / ech, 96))), bx = titre ? W - t - 24 : 24, by = titre ? 24 : 138;
+  const t = Math.round(Math.max(48, Math.min(46 / ech, 96)) / ui), bx = titre ? W - t - 24 : 24, by = titre ? 24 : 138;
+  game.lampyreBasBouton = by + t;
   bouton.setWidth(t); bouton.setHeight(t); bouton.setOpacity(titre ? 255 : 190); bouton.hide(!visible);
-  bouton.setPosition(bx + cam.getCameraX() - W / 2, by + cam.getCameraY() - H / 2);
-  E.zone = visible ? [bx - 14, by - 14, bx + t + 14, by + t + 14] : null;
+  bouton.setPosition(bx + cam.getCameraX() - W / ui / 2, by + cam.getCameraY() - H / ui / 2);
+  E.zone = visible ? [bx - 14, by - 14, bx + t + 14, by + t + 14].map((v) => v * ui) : null;
+
+  // ---------- Ecran titre : fenetre de reglage, ouverte quand le joueur choisit de jouer (variable Lancer = zone choisie)
+  // Barre de flamme et commandes tactiles y sont montrees a leur vraie taille.
+  if (titre) {
+    if (!runtimeScene.lampyreReglage) {
+      const cree = (n, z) => { const o = runtimeScene.createObject(n); o.setLayer(calque); o.setZOrder(z); return o; };
+      const G = runtimeScene.lampyreReglage = { fond: cree('EndPanel', 50), bord: cree('EndBorder', 51), barre: cree('BarFrame', 52), jauge: cree('BarFill', 53), coeur: cree('BarIcon', 54), titre: cree('TexteReglage', 56), moins: cree('BoutonTaille', 55), plus: cree('BoutonTaille', 55), tMoins: cree('TexteReglage', 56), tPlus: cree('TexteReglage', 56), nom: cree('TexteReglage', 56), fRetour: cree('EndBorder', 55), retour: cree('TexteReglage', 56), fOk: cree('EndBorder', 55), ok: cree('TexteReglage', 56), joy: cree('Joystick', 58), feu: cree('FireButton', 58), icone: cree('FireButtonIcon', 59) };
+      G.titre.setText('Taille de l\'interface'); G.tMoins.setText('-'); G.tPlus.setText('+'); G.retour.setText('Retour'); G.ok.setText('C\'est parti !');
+      G.fond.setColor('44;26;36'); G.fond.setOpacity(240); G.bord.setColor('255;184;72'); G.fRetour.setColor('176;140;150'); G.fOk.setColor('255;184;72');
+      G.titre.setCharacterSize(40); G.retour.setCharacterSize(34); G.ok.setCharacterSize(34); G.jauge.setAnimationName('Orange');
+    }
+    if (runtimeScene.lampyreFermer) { runtimeScene.lampyreFermer = false; vars.get('Lancer').setString(''); }
+    const G = runtimeScene.lampyreReglage, I = gdjs.evtTools.input, ouvert = vars.get('Lancer').getAsString() !== '';
+    const PL = 660, PH = 470, cx = W / 2, haut = cam.getCameraY() - H / 2 + (game.lampyreDebout ? Math.round(H * 0.18) : 30), cy = haut + 275, yb = haut + 395, b = Math.round(Math.max(60, Math.min(44 / ech, 92))), ecart = 190;
+    const son = () => gdjs.evtTools.sound.playSound(runtimeScene, 'click_001.ogg', false, 100, 1);
+    const partir = () => { son(); gdjs.evtTools.runtimeScene.replaceScene(runtimeScene, vars.get('Lancer').getAsString(), false); };
+    const fermer = () => { son(); runtimeScene.lampyreFermer = true; }; // a l'image suivante, pour que le meme toucher ne rouvre pas
+    const changer = (sens) => { const n = Math.max(0, Math.min(NIVEAUX.length - 1, game.lampyreTaille + sens)); if (n !== game.lampyreTaille) { game.lampyreTaille = n; S.writeNumberInJSONFile('LampyreReglages', 'Taille', n); regler(); son(); } };
+    const touche = (...noms) => noms.some((k) => I.wasKeyJustPressed(runtimeScene, k));
+    if (ouvert) { if (touche('Space', 'Return')) partir(); else if (touche('Escape')) fermer(); else if (touche('Left', 'Down')) changer(-1); else if (touche('Right', 'Up')) changer(1); }
+    if (ouvert && I.hasAnyTouchOrMouseStarted(runtimeScene)) {
+      const id = I.getStartedTouchOrMouseIdentifier(runtimeScene, 0), x = I.getTouchX(runtimeScene, id, calque, 0), y = I.getTouchY(runtimeScene, id, calque, 0);
+      if (Math.abs(y - cy) < b * 0.65 && Math.abs(Math.abs(x - cx) - ecart) < b * 0.9) changer(x < cx ? -1 : 1);
+      else if (Math.abs(y - yb) < 46 && Math.abs(x - (cx - 170)) < 115) fermer();
+      else if (Math.abs(y - yb) < 46 && Math.abs(x - (cx + 125)) < 165) partir();
+    }
+    const milieu = (o, x, y) => o.setPosition(x - o.getWidth() / 2, y - o.getHeight() / 2);
+    for (const [o, tx, x, bout] of [[G.moins, G.tMoins, cx - ecart, 0], [G.plus, G.tPlus, cx + ecart, NIVEAUX.length - 1]]) {
+      const fini = game.lampyreTaille === bout; o.setWidth(b); o.setHeight(b); o.setOpacity(fini ? 70 : 220); tx.setOpacity(fini ? 70 : 255); tx.setCharacterSize(Math.round(b * 0.7)); o.setCenterPositionInScene(x, cy); milieu(tx, x, cy);
+    }
+    for (const o of [G.fond, G.bord]) { o.setWidth(PL); o.setHeight(PH); o.setPosition(cx - PL / 2, haut); }
+    milieu(G.titre, cx, haut + 50);
+    const z = game.lampyreUI, bx0 = cx - 192 * z, by0 = haut + 160 - 48 * z;
+    G.barre.setWidth(384 * z); G.barre.setHeight(96 * z); G.barre.setPosition(bx0, by0);
+    G.jauge.setWidth(270 * z); G.jauge.setHeight(12 * z); G.jauge.setPosition(bx0 + 90 * z, by0 + 30 * z);
+    G.coeur.setWidth(40 * z); G.coeur.setHeight(40 * z); G.coeur.setPosition(bx0 + 25 * z, by0 + 20 * z);
+    G.nom.setText(NIVEAUX[game.lampyreTaille][0]); G.nom.setCharacterSize(Math.round(Math.max(22, Math.min(30 * z, 42)))); milieu(G.nom, cx, cy);
+    for (const [f, t, x, l] of [[G.fRetour, G.retour, cx - 170, 220], [G.fOk, G.ok, cx + 125, 310]]) { f.setWidth(l); f.setHeight(80); f.setPosition(x - l / 2, yb - 40); milieu(t, x, yb); }
+    for (const k in G) G[k].hide(!ouvert);
+    const { J, B, bas } = game.lampyreCmd, y0 = cam.getCameraY() + H / 2, montre = !!game.lampyreTouch;
+    for (const [o, s] of [[G.joy, J], [G.feu, B], [G.icone, B * 1.28]]) { o.setWidth(s); o.setHeight(s); o.setOpacity(150); o.hide(!montre || !ouvert); }
+    G.joy.setCenterPositionInScene(J / 2 + 48, y0 - J / 2 - bas);
+    for (const o of [G.feu, G.icone]) o.setCenterPositionInScene(W - B / 2 - 48, y0 - B / 2 - bas);
+  }
   // Plein ecran refuse (iPhone, ou page qui l'interdit) : on explique l'autre moyen
   if (E.aide) {
     const texte = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ? 'Partager, puis « Sur l\'écran d\'accueil »' : 'Ouvre le jeu dans son propre onglet pour l\'agrandir';
@@ -569,7 +648,7 @@ gdjs.SanctuaireCode.userFunc0xd65c28 = function GDJSInlineCode(runtimeScene) {
     else if (runtimeScene.lampyre) { runtimeScene.lampyre.dire(texte); E.aide = false; }
   }
 };
-gdjs.SanctuaireCode.userFunc0x1509878 = function GDJSInlineCode(runtimeScene) {
+gdjs.SanctuaireCode.userFunc0x14da958 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const game = runtimeScene.getGame();
   const input = game.getInputManager();
@@ -578,20 +657,19 @@ gdjs.SanctuaireCode.userFunc0x1509878 = function GDJSInlineCode(runtimeScene) {
   if (input.getAllTouchIdentifiers().some((id) => id !== mouseId)) game.lampyreTouch = true;
   else if (input.anyKeyPressed()) game.lampyreTouch = false;
   runtimeScene.getVariables().get('TouchMode').setBoolean(game.lampyreTouch);
-  const W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), ech = game.lampyreEchelle || 1;
+  const W = game.lampyreUW, H = game.lampyreUH, ui = game.lampyreUI, cmd = game.lampyreCmd;
   const show = game.lampyreTouch && runtimeScene.getVariables().get('State').getAsString() === 'play';
-  // Taille voulue en vrais pixels du telephone (82 et 66), sans jamais depasser une part de l'ecran
-  const m = Math.min(W, H), J = Math.round(Math.max(100, Math.min(82 / ech, m * 0.2))), B = Math.round(Math.max(84, Math.min(66 / ech, m * 0.16)));
-  const bas = game.lampyreDebout ? Math.round(H * 0.07) : 34, joy = runtimeScene.getObjects('Joystick')[0], feu = runtimeScene.getObjects('FireButton')[0], icone = runtimeScene.getObjects('FireButtonIcon')[0];
+  // Taille calculee dans la feuille Ecran, selon le telephone et le choix du joueur
+  const J = cmd.J / ui, B = cmd.B / ui, bas = cmd.bas / ui, bord = 48 / ui, joy = runtimeScene.getObjects('Joystick')[0], feu = runtimeScene.getObjects('FireButton')[0], icone = runtimeScene.getObjects('FireButtonIcon')[0];
   if (joy && feu && icone) {
     for (const [o, t] of [[joy, J], [feu, B], [icone, B * 1.28]]) { o.setWidth(t); o.setHeight(t); o.hide(!show); }
     joy.setOpacity(150); feu.setOpacity(150); icone.setOpacity(210);
-    const fx = W - B / 2 - 48, fy = H - B / 2 - bas;
+    const fx = W - B / 2 - bord, fy = H - B / 2 - bas;
     feu.setCenterPositionInScene(fx, fy); icone.setCenterPositionInScene(fx, fy);
     feu.getBehavior('MultitouchButton')._setRadius(B * 0.8); // le doigt peut tomber un peu a cote
     // Joystick : petit, mais il vient sous le pouce n'importe ou en bas a gauche
     if (show && !joy.IsPressed()) {
-      joy.setCenterPositionInScene(J / 2 + 48, H - J / 2 - bas);
+      joy.setCenterPositionInScene(J / 2 + bord, H - J / 2 - bas);
       const doigt = gdjs.evtTools.input.hasAnyTouchOrMouseStarted(runtimeScene) && gdjs.evtTools.input.getStartedTouchOrMouseIdentifier(runtimeScene, 0);
       if (doigt !== false && doigt !== mouseId) {
         const x = gdjs.evtTools.input.getTouchX(runtimeScene, doigt, 'UI', 0), y = gdjs.evtTools.input.getTouchY(runtimeScene, doigt, 'UI', 0);
@@ -678,7 +756,7 @@ gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.SanctuaireCode.GDPlayerOb
 {
 
 
-gdjs.SanctuaireCode.userFunc0xd65c28(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xec1130(runtimeScene);
 
 }
 
@@ -686,7 +764,7 @@ gdjs.SanctuaireCode.userFunc0xd65c28(runtimeScene);
 {
 
 
-gdjs.SanctuaireCode.userFunc0x1509878(runtimeScene);
+gdjs.SanctuaireCode.userFunc0x14da958(runtimeScene);
 
 }
 
@@ -1340,7 +1418,7 @@ for(var i = 0, len = gdjs.SanctuaireCode.GDDiablotinObjects4.length ;i < len;++i
 
 };gdjs.SanctuaireCode.mapOfGDgdjs_9546SanctuaireCode_9546GDBrasierObjects3Objects = Hashtable.newFrom({"Brasier": gdjs.SanctuaireCode.GDBrasierObjects3});
 gdjs.SanctuaireCode.mapOfGDgdjs_9546SanctuaireCode_9546GDPlayerObjects3Objects = Hashtable.newFrom({"Player": gdjs.SanctuaireCode.GDPlayerObjects3});
-gdjs.SanctuaireCode.userFunc0xf69268 = function GDJSInlineCode(runtimeScene, objects) {
+gdjs.SanctuaireCode.userFunc0x9eda48 = function GDJSInlineCode(runtimeScene, objects) {
 "use strict";
   for (const brasier of objects) {
     const light = runtimeScene.createObject('SpotLight');
@@ -1357,7 +1435,7 @@ gdjs.copyArray(gdjs.SanctuaireCode.GDBrasierObjects4, gdjs.SanctuaireCode.GDBras
 
 
 const objects = gdjs.SanctuaireCode.GDBrasierObjects5;
-gdjs.SanctuaireCode.userFunc0xf69268(runtimeScene, objects);
+gdjs.SanctuaireCode.userFunc0x9eda48(runtimeScene, objects);
 
 }
 
@@ -3231,7 +3309,7 @@ gdjs.SanctuaireCode.eventsList41(runtimeScene);} //End of subevents
 
 };gdjs.SanctuaireCode.mapOfGDgdjs_9546SanctuaireCode_9546GDPlayerObjects2Objects = Hashtable.newFrom({"Player": gdjs.SanctuaireCode.GDPlayerObjects2});
 gdjs.SanctuaireCode.mapOfGDgdjs_9546SanctuaireCode_9546GDExitDoorObjects2Objects = Hashtable.newFrom({"ExitDoor": gdjs.SanctuaireCode.GDExitDoorObjects2});
-gdjs.SanctuaireCode.userFunc0x14bdf48 = function GDJSInlineCode(runtimeScene) {
+gdjs.SanctuaireCode.userFunc0xbd1168 = function GDJSInlineCode(runtimeScene) {
 "use strict";
 // Garde la zone la plus avancee : rejouer une zone deja finie ne fait rien perdre.
 const ordre = ['Mine', 'Sanctuaire', 'Volcan'], lu = new gdjs.Variable();
@@ -3294,7 +3372,7 @@ gdjs.copyArray(runtimeScene.getObjects("EndTitle"), gdjs.SanctuaireCode.GDEndTit
 {
 
 
-gdjs.SanctuaireCode.userFunc0x14bdf48(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xbd1168(runtimeScene);
 
 }
 
@@ -3535,14 +3613,14 @@ gdjs.SanctuaireCode.eventsList44(runtimeScene);} //End of subevents
 
 }
 
-};gdjs.SanctuaireCode.userFunc0x155a840 = function GDJSInlineCode(runtimeScene) {
+};gdjs.SanctuaireCode.userFunc0xc2bf60 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   // Interface : uniquement des images (aucun dessin).
   const vars = runtimeScene.getVariables();
   const num = (n) => vars.get(n).getAsNumber();
   const state = vars.get('State').getAsString();
   const touch = vars.get('TouchMode').getAsBoolean();
-  const game = runtimeScene.getGame(), W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), haut = Math.round((H - 720) / 2);
+  const game = runtimeScene.getGame(), W = game.lampyreUW, H = game.lampyreUH, etroit = W < 735, haut = Math.round((H - 720) / 2);
   const one = (n) => runtimeScene.getObjects(n)[0];
   const player = one('Player');
   if (!player || !one('BarFrame')) return;
@@ -3567,8 +3645,11 @@ gdjs.SanctuaireCode.eventsList44(runtimeScene);} //End of subevents
   const coin = one('Coin');
     if (coin) one('IconCoin').setAnimationName(coin.getAnimationName() === 'Bleue' ? 'Bleue' : 'Piece');
     put('IconCoin', 250, 100); put('CoinText', 290, 96);
-  const texte = one('MessageText'); texte.setWrapping(true); texte.setWrappingWidth(Math.min(1150, W - 60));
-  center('MessageText', touch ? (game.lampyreDebout ? 270 : W > 1400 ? 140 : 205) : H - 130);
+  const texte = one('MessageText'); texte.setWrapping(true); const debout = game.lampyreDebout, serre = touch && !debout && H < 660 && W > 900;
+  // Grande interface sur petit ecran : le message retrecit un peu au lieu de couvrir le heros
+  const libre = Math.min(1150, serre ? W - 500 : W - 30), ech = Math.max(0.6, Math.min(1, libre / (debout ? 725 : 850)));
+  texte.setScale(ech); texte.setWrappingWidth(libre / ech);
+  center('MessageText', touch ? (debout ? game.lampyreBasBouton + 28 : W > 1400 || serre ? 140 : H < 660 ? 195 : 205) : H - 130);
 
   // Mini carte : des pieces et des couloirs, decouverts en explorant.
   const T = 16, oy = 28; const cols = Math.max(12, ...vars.get('Zone').getChild('Salles').getAsString().split('|').map((s) => { const v = s.trim().split(' ').map(Number); return v[5] + v[7]; })); const ox = W - cols * T - 28;
@@ -3604,11 +3685,13 @@ gdjs.SanctuaireCode.eventsList44(runtimeScene);} //End of subevents
   if (door) { mini.door.setPosition(...pos(door.getX() + 8, door.getY())); mini.door.setAnimationName(lit >= num('BrasiersTotal') && vars.get('Zone').getChild('Garde').getAsNumber() <= 0 ? 'Ouverte' : 'Fermee'); }
   mini.me.setPosition(...pos(player.getX(), player.getY()));
     if (!runtimeScene.lampyreCles) runtimeScene.lampyreCles = ['Cle', 'Braise'].map((n) => { const o = runtimeScene.createObject('IconCle'); o.setLayer('UI'); o.setZOrder(20); o.setAnimationName(n); o.setWidth(40); o.setHeight(40); return o; });
-    runtimeScene.lampyreCles[0].setPosition(392, 92); runtimeScene.lampyreCles[0].hide(num('Cles') < 1);
-    runtimeScene.lampyreCles[1].setPosition(436, 90); runtimeScene.lampyreCles[1].hide(num('Souffle') < 2);
+    runtimeScene.lampyreCles[0].setPosition(...(etroit ? [game.lampyreBasBouton - 138 + 40, 146] : [392, 92])); runtimeScene.lampyreCles[0].hide(num('Cles') < 1);
+    runtimeScene.lampyreCles[1].setPosition(...(etroit ? [game.lampyreBasBouton - 138 + 84, 144] : [436, 90])); runtimeScene.lampyreCles[1].hide(num('Souffle') < 2);
 
   // Panneau de fin
   if (state !== 'play' && state !== 'renait') {
+    for (const n of ['EndPanel', 'EndBorder']) one(n).setWidth(Math.min(760, W - 16));
+    const fin = one('EndTitle'), suite = one('EndText'); fin.setScale(1); fin.setScale(Math.min(1, (W - 80) / fin.getWidth())); suite.setWrapping(true); suite.setWrappingWidth(Math.min(720, W - 60));
     const panel = center('EndPanel', haut + 140), border = center('EndBorder', haut + 140);
     panel.setColor('44;26;36'); panel.setOpacity(240); border.setColor('255;184;72');
     panel.hide(false); border.hide(false);
@@ -3670,7 +3753,7 @@ gdjs.copyArray(runtimeScene.getObjects("MessageText"), gdjs.SanctuaireCode.GDMes
 {
 
 
-gdjs.SanctuaireCode.userFunc0x155a840(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xc2bf60(runtimeScene);
 
 }
 
@@ -3692,7 +3775,7 @@ gdjs.copyArray(runtimeScene.getObjects("Fond"), gdjs.SanctuaireCode.GDFondObject
 }
 
 
-};gdjs.SanctuaireCode.userFunc0x946148 = function GDJSInlineCode(runtimeScene) {
+};gdjs.SanctuaireCode.userFunc0xaebd90 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables();
   const play = vars.get('State').getAsString() === 'play';
@@ -3782,7 +3865,7 @@ let isConditionTrue_0 = false;
 {
 
 
-gdjs.SanctuaireCode.userFunc0x946148(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xaebd90(runtimeScene);
 
 }
 
@@ -3849,7 +3932,7 @@ gdjs.SanctuaireCode.eventsList48(runtimeScene);} //End of subevents
 
 }
 
-};gdjs.SanctuaireCode.userFunc0xf38608 = function GDJSInlineCode(runtimeScene) {
+};gdjs.SanctuaireCode.userFunc0x14c1180 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables(), V = (n) => vars.get(n);
   const all = (n) => runtimeScene.getObjects(n);
@@ -4005,12 +4088,12 @@ gdjs.SanctuaireCode.eventsList50 = function(runtimeScene) {
 {
 
 
-gdjs.SanctuaireCode.userFunc0xf38608(runtimeScene);
+gdjs.SanctuaireCode.userFunc0x14c1180(runtimeScene);
 
 }
 
 
-};gdjs.SanctuaireCode.userFunc0x14769f8 = function GDJSInlineCode(runtimeScene) {
+};gdjs.SanctuaireCode.userFunc0xb386a8 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables(), V = (n) => vars.get(n), L = runtimeScene.lampyre;
   if (!L || !L.chaud) return;
@@ -4122,12 +4205,12 @@ gdjs.SanctuaireCode.eventsList51 = function(runtimeScene) {
 {
 
 
-gdjs.SanctuaireCode.userFunc0x14769f8(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xb386a8(runtimeScene);
 
 }
 
 
-};gdjs.SanctuaireCode.userFunc0x14acd80 = function GDJSInlineCode(runtimeScene) {
+};gdjs.SanctuaireCode.userFunc0xd5e010 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables(), V = (n) => vars.get(n), L = runtimeScene.lampyre;
   const all = (n) => runtimeScene.getObjects(n), ov = (o, n) => o.getVariables().get(n), player = all('Player')[0];
@@ -4159,13 +4242,14 @@ gdjs.SanctuaireCode.userFunc0x14769f8(runtimeScene);
   G.but = e.icone + ' ' + c.join(',');
   if (Math.hypot(c[0] - x, c[1] - y) < 26) return;
   // Position du but sur l'ecran
-  const jeu = runtimeScene.getGame(), W = jeu.getGameResolutionWidth(), H = jeu.getGameResolutionHeight(), cam = runtimeScene.getLayer(''), zoom = cam.getCameraZoom();
+  const jeu = runtimeScene.getGame(), W = jeu.lampyreUW, H = jeu.lampyreUH, cam = runtimeScene.getLayer(''), zoom = cam.getCameraZoom() / jeu.lampyreUI;
   const ex = W / 2 + (c[0] - cam.getCameraX()) * zoom, ey = H / 2 + (c[1] - cam.getCameraY()) * zoom, bat = Math.sin(G.t * 6) * 5;
   // Coins deja pris : barre de flamme, mini carte, commandes tactiles
   const salles = V('Zone').getChild('Salles').getAsString().split('|').map((s) => s.trim().split(' ').map(Number));
   const coins = [[0, 0, 440, 140], [W - 44 - 16 * Math.max(12, ...salles.map((s) => s[5] + s[7])), 0, W, 44 + 16 * Math.max(...salles.map((s) => s[6] + s[8]))]];
   if (V('TouchMode').getAsBoolean()) for (const n of ['Joystick', 'FireButton']) { const o = all(n)[0]; if (o && !o.isHidden()) { const a = o.getCenterXInScene(), b = o.getCenterYInScene(), r = o.getWidth() / 2; coins.push([a - r, b - r, a + r, b + r]); } }
   const plein = all('BoutonEcran')[0]; if (plein && !plein.isHidden()) coins[0][3] = plein.getY() + plein.getHeight() + 6;
+    if (W < 760) coins[0][3] = Math.max(coins[0][3], 192);
   const pris = (a, b, m) => coins.find((k) => a > k[0] - m && a < k[2] + m && b > k[1] - m && b < k[3] + m);
   G.fleche.setScale(3); G.fleche.hide(false);
   const pose = (o, a, b) => o.setCenterPositionInScene(Math.round(a), Math.round(b));
@@ -4187,7 +4271,7 @@ gdjs.SanctuaireCode.eventsList52 = function(runtimeScene) {
 {
 
 
-gdjs.SanctuaireCode.userFunc0x14acd80(runtimeScene);
+gdjs.SanctuaireCode.userFunc0xd5e010(runtimeScene);
 
 }
 
@@ -4724,6 +4808,20 @@ gdjs.SanctuaireCode.GDBoutonEcranObjects4.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects5.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects6.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects7.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects1.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects2.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects3.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects4.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects5.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects6.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects7.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects1.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects2.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects3.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects4.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects5.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects6.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects7.length = 0;
 
 gdjs.SanctuaireCode.eventsList53(runtimeScene);
 gdjs.SanctuaireCode.GDWallsObjects1.length = 0;
@@ -5146,6 +5244,20 @@ gdjs.SanctuaireCode.GDBoutonEcranObjects4.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects5.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects6.length = 0;
 gdjs.SanctuaireCode.GDBoutonEcranObjects7.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects1.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects2.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects3.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects4.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects5.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects6.length = 0;
+gdjs.SanctuaireCode.GDTexteReglageObjects7.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects1.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects2.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects3.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects4.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects5.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects6.length = 0;
+gdjs.SanctuaireCode.GDBoutonTailleObjects7.length = 0;
 
 
 return;
