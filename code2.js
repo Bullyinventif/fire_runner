@@ -263,8 +263,76 @@ gdjs.TitreCode.GDFumeeObjects1= [];
 gdjs.TitreCode.GDFumeeObjects2= [];
 gdjs.TitreCode.GDFumeeObjects3= [];
 gdjs.TitreCode.GDFumeeObjects4= [];
+gdjs.TitreCode.GDGuideFlecheObjects1= [];
+gdjs.TitreCode.GDGuideFlecheObjects2= [];
+gdjs.TitreCode.GDGuideFlecheObjects3= [];
+gdjs.TitreCode.GDGuideFlecheObjects4= [];
+gdjs.TitreCode.GDGuideIconeObjects1= [];
+gdjs.TitreCode.GDGuideIconeObjects2= [];
+gdjs.TitreCode.GDGuideIconeObjects3= [];
+gdjs.TitreCode.GDGuideIconeObjects4= [];
+gdjs.TitreCode.GDBoutonEcranObjects1= [];
+gdjs.TitreCode.GDBoutonEcranObjects2= [];
+gdjs.TitreCode.GDBoutonEcranObjects3= [];
+gdjs.TitreCode.GDBoutonEcranObjects4= [];
 
 
+gdjs.TitreCode.userFunc0xad6e00 = function GDJSInlineCode(runtimeScene) {
+"use strict";
+  const game = runtimeScene.getGame(), R = gdjs.RuntimeGameRenderer;
+  // ---------- Taille du jeu selon l'ecran
+  const [iw, ih] = game.lampyreFenetre || [R.getWindowInnerWidth(), R.getWindowInnerHeight()];
+  if (iw > 0 && ih > 0) {
+    const debout = iw < ih * 1.12, W = debout ? 800 : Math.round(720 * iw / ih), H = debout ? Math.round(800 * ih / iw) : 720;
+    game.lampyreDebout = debout; game.lampyreEchelle = iw / W;
+    if (game.getGameResolutionWidth() !== W || game.getGameResolutionHeight() !== H) {
+      game.setGameResolutionResizeMode(''); game.setGameResolutionSize(W, H);
+    }
+    if (runtimeScene.getViewportWidth() !== W || runtimeScene.getViewportHeight() !== H) runtimeScene.onGameResolutionResized();
+  }
+  const W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), ech = game.lampyreEchelle || 1;
+  const calque = runtimeScene.hasLayer('UI') ? 'UI' : '', cam = runtimeScene.getLayer(calque);
+  cam.setCameraX(W / 2); if (calque) cam.setCameraY(H / 2);
+
+  // ---------- Bouton agrandir. Le navigateur n'accepte le plein ecran que dans un vrai toucher : on ecoute donc la page.
+  if (!game.lampyreEcran) {
+    const E = game.lampyreEcran = { zone: null, dedans: false, dernier: 0, aide: false };
+    const doc = document, plein = () => doc.fullscreenElement || doc.webkitFullscreenElement;
+    E.basculer = () => {
+      if (plein()) { (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); return; }
+      const page = doc.documentElement, f = page.requestFullscreen || page.webkitRequestFullscreen;
+      if (!f) { E.aide = true; return; }
+      try {
+        Promise.resolve(f.call(page, { navigationUI: 'hide' })).then(() => { const o = window.screen && window.screen.orientation; if (o && o.lock && game.lampyreTouch) return o.lock('landscape').catch(() => {}); }).catch(() => { E.aide = true; });
+      } catch (e) { E.aide = true; }
+    };
+    const dans = (e) => {
+      const t = e.changedTouches ? e.changedTouches[0] : e, c = game.getRenderer().getCanvas(); if (!t || !c || !E.zone) return false;
+      const b = c.getBoundingClientRect(), x = (t.clientX - b.left) / b.width * game.getGameResolutionWidth(), y = (t.clientY - b.top) / b.height * game.getGameResolutionHeight(), z = E.zone;
+      return x > z[0] && y > z[1] && x < z[2] && y < z[3];
+    };
+    const debut = (e) => { E.dedans = dans(e); if (E.dedans) E.touche = Date.now(); };
+    const fin = (e) => { const ok = E.dedans && dans(e); E.dedans = false; if (ok && Date.now() - E.dernier > 500) { E.dernier = Date.now(); E.basculer(); } };
+    for (const n of ['touchstart', 'mousedown']) doc.addEventListener(n, debut, true);
+    for (const n of ['touchend', 'mouseup']) doc.addEventListener(n, fin, true);
+  }
+  const E = game.lampyreEcran, titre = runtimeScene.getName() === 'Titre', vars = runtimeScene.getVariables();
+  if (titre) vars.get('SurBouton').setBoolean(Date.now() - (E.touche || 0) < 400);
+  let bouton = runtimeScene.getObjects('BoutonEcran')[0];
+  if (!bouton) { bouton = runtimeScene.createObject('BoutonEcran'); bouton.setLayer(calque); bouton.setZOrder(62); }
+  const installe = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const visible = !installe && (titre || (game.lampyreTouch && vars.get('State').getAsString() === 'play'));
+  const t = Math.round(Math.max(48, Math.min(46 / ech, 96))), bx = titre ? W - t - 24 : 24, by = titre ? 24 : 138;
+  bouton.setWidth(t); bouton.setHeight(t); bouton.setOpacity(titre ? 255 : 190); bouton.hide(!visible);
+  bouton.setPosition(bx + cam.getCameraX() - W / 2, by + cam.getCameraY() - H / 2);
+  E.zone = visible ? [bx - 14, by - 14, bx + t + 14, by + t + 14] : null;
+  // Plein ecran refuse (iPhone, ou page qui l'interdit) : on explique l'autre moyen
+  if (E.aide) {
+    const texte = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ? 'Partager, puis « Sur l\'écran d\'accueil »' : 'Ouvre le jeu dans son propre onglet pour l\'agrandir';
+    if (titre) { const o = runtimeScene.getObjects('Aide')[0]; if (o) { game.lampyreAide = texte; E.aide = false; } }
+    else if (runtimeScene.lampyre) { runtimeScene.lampyre.dire(texte); E.aide = false; }
+  }
+};
 gdjs.TitreCode.eventsList0 = function(runtimeScene) {
 
 {
@@ -287,7 +355,16 @@ if(isConditionTrue_1) {
 }
 }
 {
-isConditionTrue_1 = gdjs.evtTools.input.hasAnyTouchOrMouseStarted(runtimeScene);
+{let isConditionTrue_2 = false;
+isConditionTrue_2 = false;
+isConditionTrue_2 = gdjs.evtTools.input.hasAnyTouchOrMouseStarted(runtimeScene);
+if (isConditionTrue_2) {
+isConditionTrue_2 = false;
+{isConditionTrue_2 = !runtimeScene.getScene().getVariables().getFromIndex(0).getAsBoolean();
+}
+}
+isConditionTrue_1 = isConditionTrue_2;
+}
 if(isConditionTrue_1) {
     isConditionTrue_0 = true;
 }
@@ -387,25 +464,9 @@ isConditionTrue_0 = false;
 {isConditionTrue_0 = (runtimeScene.getGame().getVariables().getFromIndex(0).getAsString() == "Volcan");
 }
 if (isConditionTrue_0) {
-gdjs.copyArray(gdjs.TitreCode.GDChoixMineObjects2, gdjs.TitreCode.GDChoixMineObjects3);
-
-gdjs.copyArray(gdjs.TitreCode.GDChoixSanctuaireObjects2, gdjs.TitreCode.GDChoixSanctuaireObjects3);
-
 gdjs.copyArray(runtimeScene.getObjects("ChoixVolcan"), gdjs.TitreCode.GDChoixVolcanObjects3);
 {for(var i = 0, len = gdjs.TitreCode.GDChoixVolcanObjects3.length ;i < len;++i) {
     gdjs.TitreCode.GDChoixVolcanObjects3[i].hide(false);
-}
-}
-{for(var i = 0, len = gdjs.TitreCode.GDChoixSanctuaireObjects3.length ;i < len;++i) {
-    gdjs.TitreCode.GDChoixSanctuaireObjects3[i].setX((gdjs.evtTools.window.getGameResolutionWidth(runtimeScene) - (gdjs.TitreCode.GDChoixSanctuaireObjects3[i].getWidth())) / 2);
-}
-}
-{for(var i = 0, len = gdjs.TitreCode.GDChoixMineObjects3.length ;i < len;++i) {
-    gdjs.TitreCode.GDChoixMineObjects3[i].setX((( gdjs.TitreCode.GDChoixSanctuaireObjects3.length === 0 ) ? 0 :gdjs.TitreCode.GDChoixSanctuaireObjects3[0].getX()) - 70 - (gdjs.TitreCode.GDChoixMineObjects3[i].getWidth()));
-}
-}
-{for(var i = 0, len = gdjs.TitreCode.GDChoixVolcanObjects3.length ;i < len;++i) {
-    gdjs.TitreCode.GDChoixVolcanObjects3[i].setX((( gdjs.TitreCode.GDChoixSanctuaireObjects3.length === 0 ) ? 0 :gdjs.TitreCode.GDChoixSanctuaireObjects3[0].getX()) + (( gdjs.TitreCode.GDChoixSanctuaireObjects3.length === 0 ) ? 0 :gdjs.TitreCode.GDChoixSanctuaireObjects3[0].getWidth()) + 70);
 }
 }
 
@@ -564,7 +625,7 @@ if (isConditionTrue_0) {
 }
 
 
-};gdjs.TitreCode.userFunc0x255c130 = function GDJSInlineCode(runtimeScene) {
+};gdjs.TitreCode.userFunc0xbec058 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   // Textes differents sur telephone ou des que l'ecran est touche.
   const game = runtimeScene.getGame();
@@ -574,6 +635,15 @@ if (isConditionTrue_0) {
     runtimeScene.getObjects('Jouer')[0].setText("Touche l'écran pour jouer");
     runtimeScene.getObjects('Aide')[0].setText('Joystick : bouger     Bouton feu : souffle de feu');
   }
+  // Mise en page : zones cote a cote, ou l'une sous l'autre quand le telephone est debout
+  const one = (n) => runtimeScene.getObjects(n)[0], W = game.getGameResolutionWidth(), debout = game.lampyreDebout, aide = one('Aide');
+  if (game.lampyreAide) aide.setText(game.lampyreAide);
+  one('Heros').setX(W / 2); runtimeScene.getObjects('Torche').slice().sort((a, b) => a.getX() - b.getX()).forEach((o, i) => o.setX(W / 2 + (i ? 292 : -388)));
+  const choix = ['ChoixMine', 'ChoixSanctuaire', 'ChoixVolcan'].map(one).filter((o) => o && o.isVisible());
+  const ecart = choix.length > 2 ? 70 : 120; let x = (W - choix.reduce((s, o) => s + o.getWidth() + ecart, -ecart)) / 2;
+  choix.forEach((o, i) => { if (debout) o.setPosition((W - o.getWidth()) / 2, 560 + i * 95); else { o.setPosition(x, 560); x += o.getWidth() + ecart; } });
+  aide.setPosition((W - aide.getWidth()) / 2, debout && choix.length ? 590 + choix.length * 95 : 640);
+  runtimeScene.getLayer('').setCameraY(debout && choix.length ? 470 : 360);
 };
 gdjs.TitreCode.eventsList3 = function(runtimeScene) {
 {
@@ -685,14 +755,6 @@ gdjs.copyArray(runtimeScene.getObjects("Jouer"), gdjs.TitreCode.GDJouerObjects2)
     gdjs.TitreCode.GDChoixSanctuaireObjects2[i].hide(false);
 }
 }
-{for(var i = 0, len = gdjs.TitreCode.GDChoixMineObjects2.length ;i < len;++i) {
-    gdjs.TitreCode.GDChoixMineObjects2[i].setX(gdjs.evtTools.window.getGameResolutionWidth(runtimeScene) / 2 - 60 - (gdjs.TitreCode.GDChoixMineObjects2[i].getWidth()));
-}
-}
-{for(var i = 0, len = gdjs.TitreCode.GDChoixSanctuaireObjects2.length ;i < len;++i) {
-    gdjs.TitreCode.GDChoixSanctuaireObjects2[i].setX(gdjs.evtTools.window.getGameResolutionWidth(runtimeScene) / 2 + 60);
-}
-}
 
 { //Subevents
 gdjs.TitreCode.eventsList2(runtimeScene);} //End of subevents
@@ -706,13 +768,21 @@ elseEventsChainSatisfied = true;
 {
 
 
-gdjs.TitreCode.userFunc0x255c130(runtimeScene);
+gdjs.TitreCode.userFunc0xbec058(runtimeScene);
 
 }
 
 }
 
 };gdjs.TitreCode.eventsList4 = function(runtimeScene) {
+
+{
+
+
+gdjs.TitreCode.userFunc0xad6e00(runtimeScene);
+
+}
+
 
 {
 
@@ -982,6 +1052,18 @@ gdjs.TitreCode.GDFumeeObjects1.length = 0;
 gdjs.TitreCode.GDFumeeObjects2.length = 0;
 gdjs.TitreCode.GDFumeeObjects3.length = 0;
 gdjs.TitreCode.GDFumeeObjects4.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects1.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects2.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects3.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects4.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects1.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects2.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects3.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects4.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects1.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects2.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects3.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects4.length = 0;
 
 gdjs.TitreCode.eventsList4(runtimeScene);
 gdjs.TitreCode.GDHerosObjects1.length = 0;
@@ -1240,6 +1322,18 @@ gdjs.TitreCode.GDFumeeObjects1.length = 0;
 gdjs.TitreCode.GDFumeeObjects2.length = 0;
 gdjs.TitreCode.GDFumeeObjects3.length = 0;
 gdjs.TitreCode.GDFumeeObjects4.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects1.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects2.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects3.length = 0;
+gdjs.TitreCode.GDGuideFlecheObjects4.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects1.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects2.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects3.length = 0;
+gdjs.TitreCode.GDGuideIconeObjects4.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects1.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects2.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects3.length = 0;
+gdjs.TitreCode.GDBoutonEcranObjects4.length = 0;
 
 
 return;

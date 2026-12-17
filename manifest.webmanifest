@@ -8,5 +8,8 @@
   "display": "standalone",
   "background_color": "black",
   "categories": ["games", "entertainment"],
-  "icons": []
+  "icons": [{
+        "src": "torche_anim_8.png.png",
+        "sizes": "512x512"
+      }]
 }

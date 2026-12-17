@@ -462,9 +462,30 @@ gdjs.MineCode.GDFumeeObjects4= [];
 gdjs.MineCode.GDFumeeObjects5= [];
 gdjs.MineCode.GDFumeeObjects6= [];
 gdjs.MineCode.GDFumeeObjects7= [];
+gdjs.MineCode.GDGuideFlecheObjects1= [];
+gdjs.MineCode.GDGuideFlecheObjects2= [];
+gdjs.MineCode.GDGuideFlecheObjects3= [];
+gdjs.MineCode.GDGuideFlecheObjects4= [];
+gdjs.MineCode.GDGuideFlecheObjects5= [];
+gdjs.MineCode.GDGuideFlecheObjects6= [];
+gdjs.MineCode.GDGuideFlecheObjects7= [];
+gdjs.MineCode.GDGuideIconeObjects1= [];
+gdjs.MineCode.GDGuideIconeObjects2= [];
+gdjs.MineCode.GDGuideIconeObjects3= [];
+gdjs.MineCode.GDGuideIconeObjects4= [];
+gdjs.MineCode.GDGuideIconeObjects5= [];
+gdjs.MineCode.GDGuideIconeObjects6= [];
+gdjs.MineCode.GDGuideIconeObjects7= [];
+gdjs.MineCode.GDBoutonEcranObjects1= [];
+gdjs.MineCode.GDBoutonEcranObjects2= [];
+gdjs.MineCode.GDBoutonEcranObjects3= [];
+gdjs.MineCode.GDBoutonEcranObjects4= [];
+gdjs.MineCode.GDBoutonEcranObjects5= [];
+gdjs.MineCode.GDBoutonEcranObjects6= [];
+gdjs.MineCode.GDBoutonEcranObjects7= [];
 
 
-gdjs.MineCode.userFunc0x255c130 = function GDJSInlineCode(runtimeScene) {
+gdjs.MineCode.userFunc0x1487300 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   // Calque d'obscurite : tout est sombre sauf autour des lumieres.
   const ambiance = runtimeScene.getVariables().get('Zone').getChild('Ambiance').getAsString().split(';').map(Number);
@@ -485,14 +506,70 @@ gdjs.MineCode.eventsList0 = function(runtimeScene) {
 {
 
 
-gdjs.MineCode.userFunc0x255c130(runtimeScene);
+gdjs.MineCode.userFunc0x1487300(runtimeScene);
 
 }
 
 
 };gdjs.MineCode.mapOfEmptyGDCoinObjects = Hashtable.newFrom({"Coin": []});
 gdjs.MineCode.mapOfEmptyGDBrasierObjects = Hashtable.newFrom({"Brasier": []});
-gdjs.MineCode.userFunc0x2789978 = function GDJSInlineCode(runtimeScene) {
+gdjs.MineCode.userFunc0xdd76b0 = function GDJSInlineCode(runtimeScene) {
+"use strict";
+  const game = runtimeScene.getGame(), R = gdjs.RuntimeGameRenderer;
+  // ---------- Taille du jeu selon l'ecran
+  const [iw, ih] = game.lampyreFenetre || [R.getWindowInnerWidth(), R.getWindowInnerHeight()];
+  if (iw > 0 && ih > 0) {
+    const debout = iw < ih * 1.12, W = debout ? 800 : Math.round(720 * iw / ih), H = debout ? Math.round(800 * ih / iw) : 720;
+    game.lampyreDebout = debout; game.lampyreEchelle = iw / W;
+    if (game.getGameResolutionWidth() !== W || game.getGameResolutionHeight() !== H) {
+      game.setGameResolutionResizeMode(''); game.setGameResolutionSize(W, H);
+    }
+    if (runtimeScene.getViewportWidth() !== W || runtimeScene.getViewportHeight() !== H) runtimeScene.onGameResolutionResized();
+  }
+  const W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), ech = game.lampyreEchelle || 1;
+  const calque = runtimeScene.hasLayer('UI') ? 'UI' : '', cam = runtimeScene.getLayer(calque);
+  cam.setCameraX(W / 2); if (calque) cam.setCameraY(H / 2);
+
+  // ---------- Bouton agrandir. Le navigateur n'accepte le plein ecran que dans un vrai toucher : on ecoute donc la page.
+  if (!game.lampyreEcran) {
+    const E = game.lampyreEcran = { zone: null, dedans: false, dernier: 0, aide: false };
+    const doc = document, plein = () => doc.fullscreenElement || doc.webkitFullscreenElement;
+    E.basculer = () => {
+      if (plein()) { (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); return; }
+      const page = doc.documentElement, f = page.requestFullscreen || page.webkitRequestFullscreen;
+      if (!f) { E.aide = true; return; }
+      try {
+        Promise.resolve(f.call(page, { navigationUI: 'hide' })).then(() => { const o = window.screen && window.screen.orientation; if (o && o.lock && game.lampyreTouch) return o.lock('landscape').catch(() => {}); }).catch(() => { E.aide = true; });
+      } catch (e) { E.aide = true; }
+    };
+    const dans = (e) => {
+      const t = e.changedTouches ? e.changedTouches[0] : e, c = game.getRenderer().getCanvas(); if (!t || !c || !E.zone) return false;
+      const b = c.getBoundingClientRect(), x = (t.clientX - b.left) / b.width * game.getGameResolutionWidth(), y = (t.clientY - b.top) / b.height * game.getGameResolutionHeight(), z = E.zone;
+      return x > z[0] && y > z[1] && x < z[2] && y < z[3];
+    };
+    const debut = (e) => { E.dedans = dans(e); if (E.dedans) E.touche = Date.now(); };
+    const fin = (e) => { const ok = E.dedans && dans(e); E.dedans = false; if (ok && Date.now() - E.dernier > 500) { E.dernier = Date.now(); E.basculer(); } };
+    for (const n of ['touchstart', 'mousedown']) doc.addEventListener(n, debut, true);
+    for (const n of ['touchend', 'mouseup']) doc.addEventListener(n, fin, true);
+  }
+  const E = game.lampyreEcran, titre = runtimeScene.getName() === 'Titre', vars = runtimeScene.getVariables();
+  if (titre) vars.get('SurBouton').setBoolean(Date.now() - (E.touche || 0) < 400);
+  let bouton = runtimeScene.getObjects('BoutonEcran')[0];
+  if (!bouton) { bouton = runtimeScene.createObject('BoutonEcran'); bouton.setLayer(calque); bouton.setZOrder(62); }
+  const installe = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  const visible = !installe && (titre || (game.lampyreTouch && vars.get('State').getAsString() === 'play'));
+  const t = Math.round(Math.max(48, Math.min(46 / ech, 96))), bx = titre ? W - t - 24 : 24, by = titre ? 24 : 138;
+  bouton.setWidth(t); bouton.setHeight(t); bouton.setOpacity(titre ? 255 : 190); bouton.hide(!visible);
+  bouton.setPosition(bx + cam.getCameraX() - W / 2, by + cam.getCameraY() - H / 2);
+  E.zone = visible ? [bx - 14, by - 14, bx + t + 14, by + t + 14] : null;
+  // Plein ecran refuse (iPhone, ou page qui l'interdit) : on explique l'autre moyen
+  if (E.aide) {
+    const texte = /iPhone|iPad|iPod/.test(window.navigator.userAgent) ? 'Partager, puis « Sur l\'écran d\'accueil »' : 'Ouvre le jeu dans son propre onglet pour l\'agrandir';
+    if (titre) { const o = runtimeScene.getObjects('Aide')[0]; if (o) { game.lampyreAide = texte; E.aide = false; } }
+    else if (runtimeScene.lampyre) { runtimeScene.lampyre.dire(texte); E.aide = false; }
+  }
+};
+gdjs.MineCode.userFunc0x8e35b8 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const game = runtimeScene.getGame();
   const input = game.getInputManager();
@@ -501,13 +578,26 @@ gdjs.MineCode.userFunc0x2789978 = function GDJSInlineCode(runtimeScene) {
   if (input.getAllTouchIdentifiers().some((id) => id !== mouseId)) game.lampyreTouch = true;
   else if (input.anyKeyPressed()) game.lampyreTouch = false;
   runtimeScene.getVariables().get('TouchMode').setBoolean(game.lampyreTouch);
-  const W = game.getGameResolutionWidth();
+  const W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), ech = game.lampyreEchelle || 1;
   const show = game.lampyreTouch && runtimeScene.getVariables().get('State').getAsString() === 'play';
-  for (const [name, x, y] of [['Joystick', 165, 560], ['FireButton', W - 140, 575], ['FireButtonIcon', W - 140, 575]]) {
-    const o = runtimeScene.getObjects(name)[0];
-    if (!o) continue;
-    o.setCenterPositionInScene(x, y);
-    o.hide(!show);
+  // Taille voulue en vrais pixels du telephone (82 et 66), sans jamais depasser une part de l'ecran
+  const m = Math.min(W, H), J = Math.round(Math.max(100, Math.min(82 / ech, m * 0.2))), B = Math.round(Math.max(84, Math.min(66 / ech, m * 0.16)));
+  const bas = game.lampyreDebout ? Math.round(H * 0.07) : 34, joy = runtimeScene.getObjects('Joystick')[0], feu = runtimeScene.getObjects('FireButton')[0], icone = runtimeScene.getObjects('FireButtonIcon')[0];
+  if (joy && feu && icone) {
+    for (const [o, t] of [[joy, J], [feu, B], [icone, B * 1.28]]) { o.setWidth(t); o.setHeight(t); o.hide(!show); }
+    joy.setOpacity(150); feu.setOpacity(150); icone.setOpacity(210);
+    const fx = W - B / 2 - 48, fy = H - B / 2 - bas;
+    feu.setCenterPositionInScene(fx, fy); icone.setCenterPositionInScene(fx, fy);
+    feu.getBehavior('MultitouchButton')._setRadius(B * 0.8); // le doigt peut tomber un peu a cote
+    // Joystick : petit, mais il vient sous le pouce n'importe ou en bas a gauche
+    if (show && !joy.IsPressed()) {
+      joy.setCenterPositionInScene(J / 2 + 48, H - J / 2 - bas);
+      const doigt = gdjs.evtTools.input.hasAnyTouchOrMouseStarted(runtimeScene) && gdjs.evtTools.input.getStartedTouchOrMouseIdentifier(runtimeScene, 0);
+      if (doigt !== false && doigt !== mouseId) {
+        const x = gdjs.evtTools.input.getTouchX(runtimeScene, doigt, 'UI', 0), y = gdjs.evtTools.input.getTouchY(runtimeScene, doigt, 'UI', 0);
+        if (x < W * 0.45 && y > H * 0.4) joy.TeleportAndPress();
+      }
+    }
   }
 };
 gdjs.MineCode.eventsList1 = function(runtimeScene) {
@@ -588,7 +678,15 @@ gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.MineCode.GDPlayerObjects2
 {
 
 
-gdjs.MineCode.userFunc0x2789978(runtimeScene);
+gdjs.MineCode.userFunc0xdd76b0(runtimeScene);
+
+}
+
+
+{
+
+
+gdjs.MineCode.userFunc0x8e35b8(runtimeScene);
 
 }
 
@@ -1242,7 +1340,7 @@ for(var i = 0, len = gdjs.MineCode.GDDiablotinObjects4.length ;i < len;++i) {
 
 };gdjs.MineCode.mapOfGDgdjs_9546MineCode_9546GDBrasierObjects3Objects = Hashtable.newFrom({"Brasier": gdjs.MineCode.GDBrasierObjects3});
 gdjs.MineCode.mapOfGDgdjs_9546MineCode_9546GDPlayerObjects3Objects = Hashtable.newFrom({"Player": gdjs.MineCode.GDPlayerObjects3});
-gdjs.MineCode.userFunc0x255aa98 = function GDJSInlineCode(runtimeScene, objects) {
+gdjs.MineCode.userFunc0x14b1a88 = function GDJSInlineCode(runtimeScene, objects) {
 "use strict";
   for (const brasier of objects) {
     const light = runtimeScene.createObject('SpotLight');
@@ -1259,7 +1357,7 @@ gdjs.copyArray(gdjs.MineCode.GDBrasierObjects4, gdjs.MineCode.GDBrasierObjects5)
 
 
 const objects = gdjs.MineCode.GDBrasierObjects5;
-gdjs.MineCode.userFunc0x255aa98(runtimeScene, objects);
+gdjs.MineCode.userFunc0x14b1a88(runtimeScene, objects);
 
 }
 
@@ -3133,7 +3231,7 @@ gdjs.MineCode.eventsList41(runtimeScene);} //End of subevents
 
 };gdjs.MineCode.mapOfGDgdjs_9546MineCode_9546GDPlayerObjects2Objects = Hashtable.newFrom({"Player": gdjs.MineCode.GDPlayerObjects2});
 gdjs.MineCode.mapOfGDgdjs_9546MineCode_9546GDExitDoorObjects2Objects = Hashtable.newFrom({"ExitDoor": gdjs.MineCode.GDExitDoorObjects2});
-gdjs.MineCode.userFunc0x2537428 = function GDJSInlineCode(runtimeScene) {
+gdjs.MineCode.userFunc0xf4c708 = function GDJSInlineCode(runtimeScene) {
 "use strict";
 // Garde la zone la plus avancee : rejouer une zone deja finie ne fait rien perdre.
 const ordre = ['Mine', 'Sanctuaire', 'Volcan'], lu = new gdjs.Variable();
@@ -3196,55 +3294,21 @@ gdjs.copyArray(runtimeScene.getObjects("EndTitle"), gdjs.MineCode.GDEndTitleObje
 {
 
 
-gdjs.MineCode.userFunc0x2537428(runtimeScene);
+gdjs.MineCode.userFunc0xf4c708(runtimeScene);
 
 }
 
 
 };gdjs.MineCode.eventsList44 = function(runtimeScene) {
-{
-
-let elseEventsChainSatisfied = false;
 
 {
 
 
-elseEventsChainSatisfied = false;
 let isConditionTrue_0 = false;
 isConditionTrue_0 = false;
 {isConditionTrue_0 = (runtimeScene.getScene().getVariables().getFromIndex(6).getAsString() == "won");
 }
 if (isConditionTrue_0) {
-{gdjs.evtTools.runtimeScene.replaceScene(runtimeScene, runtimeScene.getScene().getVariables().getFromIndex(5).getChild("Suivante").getAsString(), false);
-}
-elseEventsChainSatisfied = true;
-}
-
-}
-
-
-{
-
-
-if (!elseEventsChainSatisfied) {
-let isConditionTrue_0 = false;
-if (!elseEventsChainSatisfied) {
-{gdjs.evtTools.runtimeScene.replaceScene(runtimeScene, runtimeScene.getScene().getVariables().getFromIndex(5).getChild("Scene").getAsString(), false);
-}
-elseEventsChainSatisfied = true;
-}
-}
-
-}
-
-}
-
-};gdjs.MineCode.eventsList45 = function(runtimeScene) {
-
-{
-
-
-let isConditionTrue_0 = false;
 isConditionTrue_0 = false;
 {let isConditionTrue_1 = false;
 isConditionTrue_0 = false;
@@ -3263,16 +3327,16 @@ if(isConditionTrue_1) {
 {
 }
 }
+}
 if (isConditionTrue_0) {
-
-{ //Subevents
-gdjs.MineCode.eventsList44(runtimeScene);} //End of subevents
+{gdjs.evtTools.runtimeScene.replaceScene(runtimeScene, runtimeScene.getScene().getVariables().getFromIndex(5).getChild("Suivante").getAsString(), false);
+}
 }
 
 }
 
 
-};gdjs.MineCode.eventsList46 = function(runtimeScene) {
+};gdjs.MineCode.eventsList45 = function(runtimeScene) {
 {
 
 let elseEventsChainSatisfied = false;
@@ -3290,7 +3354,7 @@ isConditionTrue_0 = false;
 }
 if (isConditionTrue_0) {
 isConditionTrue_0 = false;
-{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(14550148);
+{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(17379644);
 }
 }
 }
@@ -3395,19 +3459,12 @@ if (isConditionTrue_0) {
 isConditionTrue_0 = false;
 {isConditionTrue_0 = (runtimeScene.getScene().getVariables().getFromIndex(9).getAsNumber() <= 0);
 }
-if (isConditionTrue_0) {
-isConditionTrue_0 = false;
-{isConditionTrue_0 = (runtimeScene.getScene().getVariables().getFromIndex(5).getChild("Chaleur").getAsNumber() == 0);
-}
-}
 }
 if (isConditionTrue_0) {
-gdjs.copyArray(runtimeScene.getObjects("EndText"), gdjs.MineCode.GDEndTextObjects2);
-gdjs.copyArray(runtimeScene.getObjects("EndTitle"), gdjs.MineCode.GDEndTitleObjects2);
 gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.MineCode.GDPlayerObjects2);
 {runtimeScene.getScene().getVariables().getFromIndex(9).setNumber(0);
 }
-{runtimeScene.getScene().getVariables().getFromIndex(6).setString("dead");
+{runtimeScene.getScene().getVariables().getFromIndex(6).setString("renait");
 }
 {runtimeScene.getScene().getVariables().getFromIndex(16).setBoolean(false);
 }
@@ -3416,14 +3473,6 @@ gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.MineCode.GDPlayerObjects2
 }
 }
 {gdjs.evtTools.sound.playSound(runtimeScene, "error_001.ogg", false, 100, 0.7);
-}
-{for(var i = 0, len = gdjs.MineCode.GDEndTitleObjects2.length ;i < len;++i) {
-    gdjs.MineCode.GDEndTitleObjects2[i].getBehavior("Text").setText("FLAMME ÉTEINTE");
-}
-}
-{for(var i = 0, len = gdjs.MineCode.GDEndTextObjects2.length ;i < len;++i) {
-    gdjs.MineCode.GDEndTextObjects2[i].getBehavior("Text").setText("Brasiers rallumés : " + gdjs.evtTools.common.toString(runtimeScene.getScene().getVariables().getFromIndex(13).getAsNumber()) + " / " + gdjs.evtTools.common.toString(runtimeScene.getScene().getVariables().getFromIndex(12).getAsNumber()) + gdjs.evtTools.string.newLine() + runtimeScene.getScene().getVariables().getFromIndex(7).getAsString() + " : recommencer");
-}
 }
 }
 
@@ -3439,7 +3488,7 @@ isConditionTrue_0 = false;
 }
 if (isConditionTrue_0) {
 isConditionTrue_0 = false;
-{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(11613196);
+{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(17390180);
 }
 }
 if (isConditionTrue_0) {
@@ -3453,36 +3502,6 @@ gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.MineCode.GDPlayerObjects2
 }
 {for(var i = 0, len = gdjs.MineCode.GDMessageTextObjects2.length ;i < len;++i) {
     gdjs.MineCode.GDMessageTextObjects2[i].getBehavior("Text").setText("");
-}
-}
-}
-
-}
-
-
-{
-
-gdjs.copyArray(runtimeScene.getObjects("Player"), gdjs.MineCode.GDPlayerObjects2);
-
-let isConditionTrue_0 = false;
-isConditionTrue_0 = false;
-{isConditionTrue_0 = (runtimeScene.getScene().getVariables().getFromIndex(6).getAsString() == "dead");
-}
-if (isConditionTrue_0) {
-isConditionTrue_0 = false;
-for (var i = 0, k = 0, l = gdjs.MineCode.GDPlayerObjects2.length;i<l;++i) {
-    if ( gdjs.MineCode.GDPlayerObjects2[i].getBehavior("Animation").hasAnimationEnded() ) {
-        isConditionTrue_0 = true;
-        gdjs.MineCode.GDPlayerObjects2[k] = gdjs.MineCode.GDPlayerObjects2[i];
-        ++k;
-    }
-}
-gdjs.MineCode.GDPlayerObjects2.length = k;
-}
-if (isConditionTrue_0) {
-/* Reuse gdjs.MineCode.GDPlayerObjects2 */
-{for(var i = 0, len = gdjs.MineCode.GDPlayerObjects2.length ;i < len;++i) {
-    gdjs.MineCode.GDPlayerObjects2[i].hide();
 }
 }
 }
@@ -3509,21 +3528,21 @@ isConditionTrue_0 = gdjs.evtTools.runtimeScene.getTimerElapsedTimeInSecondsOrNaN
 if (isConditionTrue_0) {
 
 { //Subevents
-gdjs.MineCode.eventsList45(runtimeScene);} //End of subevents
+gdjs.MineCode.eventsList44(runtimeScene);} //End of subevents
 }
 
 }
 
 }
 
-};gdjs.MineCode.userFunc0x270f3f8 = function GDJSInlineCode(runtimeScene) {
+};gdjs.MineCode.userFunc0x1566368 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   // Interface : uniquement des images (aucun dessin).
   const vars = runtimeScene.getVariables();
   const num = (n) => vars.get(n).getAsNumber();
   const state = vars.get('State').getAsString();
   const touch = vars.get('TouchMode').getAsBoolean();
-  const W = runtimeScene.getGame().getGameResolutionWidth();
+  const game = runtimeScene.getGame(), W = game.getGameResolutionWidth(), H = game.getGameResolutionHeight(), haut = Math.round((H - 720) / 2);
   const one = (n) => runtimeScene.getObjects(n)[0];
   const player = one('Player');
   if (!player || !one('BarFrame')) return;
@@ -3548,7 +3567,8 @@ gdjs.MineCode.eventsList45(runtimeScene);} //End of subevents
   const coin = one('Coin');
     if (coin) one('IconCoin').setAnimationName(coin.getAnimationName() === 'Bleue' ? 'Bleue' : 'Piece');
     put('IconCoin', 250, 100); put('CoinText', 290, 96);
-  center('MessageText', touch ? 196 : 590);
+  const texte = one('MessageText'); texte.setWrapping(true); texte.setWrappingWidth(Math.min(1150, W - 60));
+  center('MessageText', touch ? (game.lampyreDebout ? 270 : W > 1400 ? 140 : 205) : H - 130);
 
   // Mini carte : des pieces et des couloirs, decouverts en explorant.
   const T = 16, oy = 28; const cols = Math.max(12, ...vars.get('Zone').getChild('Salles').getAsString().split('|').map((s) => { const v = s.trim().split(' ').map(Number); return v[5] + v[7]; })); const ox = W - cols * T - 28;
@@ -3589,19 +3609,19 @@ gdjs.MineCode.eventsList45(runtimeScene);} //End of subevents
 
   // Panneau de fin
   if (state !== 'play' && state !== 'renait') {
-    const panel = center('EndPanel', 140), border = center('EndBorder', 140);
+    const panel = center('EndPanel', haut + 140), border = center('EndBorder', haut + 140);
     panel.setColor('44;26;36'); panel.setOpacity(240); border.setColor('255;184;72');
     panel.hide(false); border.hide(false);
-    for (const [n, y] of [['EndTitle', 190], ['EndText', 430]]) center(n, y).setZOrder(80);
+    for (const [n, y] of [['EndTitle', 190], ['EndText', 430]]) center(n, haut + y).setZOrder(80);
     if (state === 'won' && runtimeScene.getObjects('EndStar').length === 0) for (let i = 0; i < 3; i++) {
       const s = runtimeScene.createObject('EndStar');
       s.setLayer('UI'); s.setZOrder(80); s.setWidth(93); s.setHeight(90);
       if (i >= num('Stars')) { s.setColor('70;60;80'); s.setOpacity(200); }
-      s.setPosition(Math.round(W / 2 + (i - 1) * 120 - 46), 305);
     }
+    runtimeScene.getObjects('EndStar').forEach((s, i) => s.setPosition(Math.round(W / 2 + (i - 1) * 120 - 46), haut + 305));
   }
 };
-gdjs.MineCode.eventsList47 = function(runtimeScene) {
+gdjs.MineCode.eventsList46 = function(runtimeScene) {
 
 {
 
@@ -3650,12 +3670,12 @@ gdjs.copyArray(runtimeScene.getObjects("MessageText"), gdjs.MineCode.GDMessageTe
 {
 
 
-gdjs.MineCode.userFunc0x270f3f8(runtimeScene);
+gdjs.MineCode.userFunc0x1566368(runtimeScene);
 
 }
 
 
-};gdjs.MineCode.eventsList48 = function(runtimeScene) {
+};gdjs.MineCode.eventsList47 = function(runtimeScene) {
 
 {
 
@@ -3672,7 +3692,7 @@ gdjs.copyArray(runtimeScene.getObjects("Fond"), gdjs.MineCode.GDFondObjects1);
 }
 
 
-};gdjs.MineCode.userFunc0x26bda98 = function GDJSInlineCode(runtimeScene) {
+};gdjs.MineCode.userFunc0xcf18b8 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables();
   const play = vars.get('State').getAsString() === 'play';
@@ -3718,7 +3738,7 @@ gdjs.copyArray(runtimeScene.getObjects("Fond"), gdjs.MineCode.GDFondObjects1);
     p.setZOrder(900);
   }
 };
-gdjs.MineCode.eventsList49 = function(runtimeScene) {
+gdjs.MineCode.eventsList48 = function(runtimeScene) {
 
 {
 
@@ -3742,7 +3762,7 @@ gdjs.copyArray(runtimeScene.getObjects("MessageText"), gdjs.MineCode.GDMessageTe
 }
 
 
-};gdjs.MineCode.eventsList50 = function(runtimeScene) {
+};gdjs.MineCode.eventsList49 = function(runtimeScene) {
 {
 
 let elseEventsChainSatisfied = false;
@@ -3762,7 +3782,7 @@ let isConditionTrue_0 = false;
 {
 
 
-gdjs.MineCode.userFunc0x26bda98(runtimeScene);
+gdjs.MineCode.userFunc0xcf18b8(runtimeScene);
 
 }
 
@@ -3814,7 +3834,7 @@ isConditionTrue_0 = false;
 }
 if (isConditionTrue_0) {
 isConditionTrue_0 = false;
-{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(9531500);
+{isConditionTrue_0 = runtimeScene.getOnceTriggers().triggerOnce(17403796);
 }
 }
 if (isConditionTrue_0) {
@@ -3822,14 +3842,14 @@ if (isConditionTrue_0) {
 }
 
 { //Subevents
-gdjs.MineCode.eventsList49(runtimeScene);} //End of subevents
+gdjs.MineCode.eventsList48(runtimeScene);} //End of subevents
 }
 
 }
 
 }
 
-};gdjs.MineCode.userFunc0x253bf18 = function GDJSInlineCode(runtimeScene) {
+};gdjs.MineCode.userFunc0xb3da08 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables(), V = (n) => vars.get(n);
   const all = (n) => runtimeScene.getObjects(n);
@@ -3845,7 +3865,9 @@ gdjs.MineCode.eventsList49(runtimeScene);} //End of subevents
   if (!runtimeScene.lampyre) {
     const L = runtimeScene.lampyre = { flottants: [], arenes: [] };
     L.chaud = V('Zone').getChild('Chaleur').getAsNumber() === 1; // volcan : la lave recharge la flamme
-    L.ouverts = [];
+    L.ouverts = []; L.lit = 0; L.repere = [player.getX(), player.getY()]; // point de reprise : le depart, puis le dernier brasier allume
+    for (const n of ['Grille', 'Passage']) for (const o of all(n)) o.lampyreDepart = ov(o, 'Ouvert').getAsBoolean();
+    L.vapeur = (x, y) => { const o = runtimeScene.createObject('Fumee'); o.setPosition(x, y); o.setZOrder(2400); };
     L.flamme = (n) => V('Flame').add(n);
     L.info = (t) => { if (!L.chaud) L.dire(t); }; // textes absents du volcan
     L.dire = (t) => { const m = all('MessageText')[0]; if (m) m.setText(t); reset('Message'); };
@@ -3875,7 +3897,24 @@ gdjs.MineCode.eventsList49(runtimeScene);} //End of subevents
 
   // Objet qui sort d'un coffre et monte avant de disparaitre
   for (const f of L.flottants.slice()) { f.t -= dt; f.o.setY(f.o.getY() - 14 * dt); if (f.t <= 0) { f.o.deleteFromScene(); L.flottants.splice(L.flottants.indexOf(f), 1); } }
+
+  // Flamme eteinte : le heros renait au dernier brasier allume, dans toutes les zones. Pieces, cles et brasiers sont gardes.
+  if (V('State').getAsString() === 'renait') {
+    if (player.isVisible() && player.hasAnimationEnded()) { player.hide(true); L.vapeur(px, py - 4); }
+    if (timer('End') > 2) {
+      player.setAnimationName('Idle'); player.hide(false); player.setPosition(L.repere[0], L.repere[1]);
+      player.activateBehavior('TopDownMovement', true); V('Flame').setNumber(70); reset('Hurt'); reset('Attack'); V('State').setString('play');
+      for (const a of L.arenes) if (a.etat === 'combat') { a.etat = 'calme'; // l'arene se rouvre comme au debut
+        for (const g of all('Grille')) if (g.lampyreDepart && ov(g, 'Groupe').getAsNumber() === a.g) { ov(g, 'Ouvert').setBoolean(true); g.setY(g.lampyreY - 5000); }
+        for (const p of all('Passage')) if (p.lampyreDepart && ov(p, 'Groupe').getAsNumber() === a.g) { ov(p, 'Ouvert').setBoolean(true); p.setAnimationName(ov(p, 'Cote').getAsString() + 'Ouverture'); } }
+      for (const b of all('Boss')) { const s = b.lampyre; if (s) { s.hp = s.max; s.etat = 'marche'; s.t = 1.5; s.tour = 0; s.renfort = false; b.setPosition(s.x, s.y); } }
+      for (const n of ['Slime', 'Diablotin']) for (const e of all(n).slice()) if (e.lampyreRenfort) e.deleteFromScene();
+    }
+    return;
+  }
   if (!play) return;
+  const lit = all('Brasier').filter((b) => ov(b, 'Lit').getAsBoolean());
+  if (lit.length !== L.lit) { L.lit = lit.length; const b = lit.sort((a, c) => Math.hypot(a.getX() - px, a.getY() - py) - Math.hypot(c.getX() - px, c.getY() - py))[0]; if (b) L.repere = [b.getX(), b.getY() + 16]; }
 
   for (const c of all('Coffre')) if (!ov(c, 'Ouvert').getAsBoolean() && pres(c, 26)) {
     ov(c, 'Ouvert').setBoolean(true); c.setAnimationName(ov(c, 'Style').getAsString() + 'Ouvert');
@@ -3943,7 +3982,7 @@ gdjs.MineCode.eventsList49(runtimeScene);} //End of subevents
     else
     if (coups > 0 && s.etat === 'etourdi') { s.hp -= coups; s.rouge = 0.18; V('Flame').setNumber(Math.min(100, V('Flame').getAsNumber() + 7)); // un coup reussi nourrit la flamme
       if (s.hp <= 0) { hp.setNumber(0); continue; } L.info('Touché ! Encore ' + s.hp);
-      if ((crabe || demon) && s.hp <= 3 && !s.renfort) { s.renfort = true; for (const k of [-1, 1]) { const e = runtimeScene.createObject(demon ? 'Diablotin' : 'Slime'); e.setPosition(b.getX() + k * 36, b.getY() + 10); e.setZOrder(300); } } }
+      if ((crabe || demon) && s.hp <= 3 && !s.renfort) { s.renfort = true; for (const k of [-1, 1]) { const e = runtimeScene.createObject(demon ? 'Diablotin' : 'Slime'); e.lampyreRenfort = true; e.lampyre = null; e.setPosition(b.getX() + k * 36, b.getY() + 10); e.setZOrder(300); } } }
     const dx = px - b.getX(), dy = py - b.getY(), d = Math.hypot(dx, dy) || 1, loin = Math.hypot(px - s.x, py - s.y) > (demon ? 260 : 185);
     s.t -= dt; s.rouge = (s.rouge || 0) - dt;
     const bouge = Math.hypot(b.getX() - (s.ax || 0), b.getY() - (s.ay || 0)); s.ax = b.getX(); s.ay = b.getY();
@@ -3961,17 +4000,17 @@ gdjs.MineCode.eventsList49(runtimeScene);} //End of subevents
     b.setZOrder(Math.round(b.getY()) + 14);
   }
 };
-gdjs.MineCode.eventsList51 = function(runtimeScene) {
+gdjs.MineCode.eventsList50 = function(runtimeScene) {
 
 {
 
 
-gdjs.MineCode.userFunc0x253bf18(runtimeScene);
+gdjs.MineCode.userFunc0xb3da08(runtimeScene);
 
 }
 
 
-};gdjs.MineCode.userFunc0x2555650 = function GDJSInlineCode(runtimeScene) {
+};gdjs.MineCode.userFunc0xb20230 = function GDJSInlineCode(runtimeScene) {
 "use strict";
   const vars = runtimeScene.getVariables(), V = (n) => vars.get(n), L = runtimeScene.lampyre;
   if (!L || !L.chaud) return;
@@ -3986,16 +4025,14 @@ gdjs.MineCode.userFunc0x253bf18(runtimeScene);
 
   // ---------- Mise en place
   if (!L.volcan) {
-    const K = L.volcan = { laves: Z('Laves').split('|').map((s) => s.trim().split(' ').map(Number)), signe: '', hot: new Set(), noir: 0, ambiance: Z('Ambiance').split(';').map(Number), lit: 0, t: 0, boules: [], repere: [player.getX(), player.getY()], lampes: [] };
+    const K = L.volcan = { laves: Z('Laves').split('|').map((s) => s.trim().split(' ').map(Number)), signe: '', hot: new Set(), noir: 0, ambiance: Z('Ambiance').split(';').map(Number), lit: 0, t: 0, boules: [], lampes: [] };
     K.images = all('LaveAnim').slice().sort((a, b) => ov(a, 'Image').getAsNumber() - ov(b, 'Image').getAsNumber());
     K.portes = Z('Portes').split('|').map((s) => s.trim().split(' ').map(Number)).filter((p) => p.length === 2);
-    for (const g of all('Grille')) g.lampyreDepart = ov(g, 'Ouvert').getAsBoolean();
     for (const l of K.laves) for (let x = l[1] + 1.5; x <= l[3] + 0.5; x += 5) for (let y = l[2] + 1.5; y <= l[4] + 0.5; y += 5) {
       const o = runtimeScene.createObject('SpotLight'); o.setLayer('Lighting'); o.setRadius(78); o.setColor('255;150;90'); o.setPosition(x * 16, y * 16); K.lampes.push([o, l]);
     }
     for (const b of all('Barricade')) b.setAnimationName(b.getX() % 32 < 16 ? 'Rocher1' : 'Rocher2');
     L.boule = (x, y, a, v) => { const o = runtimeScene.createObject('Boule'); o.setPosition(x, y); o.setAngle(a * 180 / Math.PI); o.setZOrder(2500); K.boules.push({ o, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 3.2 }); };
-    L.vapeur = (x, y) => { const o = runtimeScene.createObject('Fumee'); o.setPosition(x, y); o.setZOrder(2400); };
   }
   const K = L.volcan; K.t += dt;
 
@@ -4038,19 +4075,8 @@ gdjs.MineCode.userFunc0x253bf18(runtimeScene);
     if (b.t <= 0 || mur || souffle || touche) { b.o.deleteFromScene(); K.boules.splice(K.boules.indexOf(b), 1); }
   }
 
-  // ---------- Flamme eteinte : elle renait au dernier brasier allume
-  if (V('State').getAsString() === 'renait') {
-    const t = timer('End');
-    if (player.isVisible() && player.hasAnimationEnded()) { player.hide(true); L.vapeur(px, py - 4); }
-    if (t > 2) {
-      player.setAnimationName('Idle'); player.hide(false); player.setPosition(K.repere[0], K.repere[1]);
-      player.activateBehavior('TopDownMovement', true); flamme.setNumber(70); reset('Hurt'); reset('Attack'); V('State').setString('play');
-      for (const b of K.boules) b.o.deleteFromScene(); K.boules = [];
-      for (const a of L.arenes) if (a.etat === 'combat') { a.etat = 'calme'; for (const g of all('Grille')) if (g.lampyreDepart && ov(g, 'Groupe').getAsNumber() === a.g) { ov(g, 'Ouvert').setBoolean(true); g.setY(g.lampyreY - 5000); } }
-      for (const b of all('Boss')) { const s = b.lampyre; if (s) { s.hp = s.max; s.etat = 'marche'; s.t = 1.5; s.tour = 0; s.renfort = false; b.setPosition(s.x, s.y); } }
-    }
-    return;
-  }
+  // La renaissance au dernier brasier est dans la partie Donjon, commune a toutes les zones.
+  if (V('State').getAsString() === 'renait') { for (const b of K.boules) b.o.deleteFromScene(); K.boules = []; }
   if (!play) return;
 
   // ---------- La lave recharge la flamme, comme un brasier. Loin d'elle il fait noir, et la flamme baisse un peu plus vite.
@@ -4066,13 +4092,9 @@ gdjs.MineCode.userFunc0x253bf18(runtimeScene);
   const f = Math.max(0, Math.min(100, flamme.getAsNumber())); flamme.setNumber(f);
   V('Souffle').setNumber(f >= 50 ? 2 : 1); // flamme vive : casse les rochers et blesse le gardien
 
-  if (f <= 0) { V('State').setString('renait'); V('Attacking').setBoolean(false); player.setAnimationName('Death'); son('error_001.ogg', 100, 0.7); reset('End'); return; }
-
-  // ---------- Brasiers : point de reprise, et grilles du cratere
-  const lit = all('Brasier').filter((b) => ov(b, 'Lit').getAsBoolean());
-  if (lit.length !== K.lit) {
-    const b = lit.slice().sort((a, c) => Math.hypot(a.getX() - px, a.getY() - py) - Math.hypot(c.getX() - px, c.getY() - py))[0];
-    K.lit = lit.length; K.repere = [b.getX(), b.getY() + 16]; L.dire('Brasier rallumé');
+  // ---------- Brasiers : ils ouvrent les grilles du cratere
+  if (L.lit !== K.lit) {
+    K.lit = L.lit; L.dire('Brasier rallumé');
     for (const [n, g] of K.portes) if (K.lit >= n && !L.ouverts.includes(g)) { L.ouvrir(g); L.dire('Une grille s\'ouvre dans le cratère'); }
   }
 
@@ -4095,12 +4117,77 @@ gdjs.MineCode.userFunc0x253bf18(runtimeScene);
   if (!K.vie) { K.vie = runtimeScene.createObject('BarFill'); K.vie.setLayer(''); K.vie.setZOrder(3500); K.vie.setAnimationName('Rouge'); K.vie.setHeight(4); }
   K.vie.hide(!chef || !combat); if (chef && combat && chef.lampyre) { const w = 44 * chef.lampyre.hp / chef.lampyre.max; K.vie.setWidth(Math.max(1, w)); K.vie.setPosition(chef.getX() - 22, chef.getY() - 42); }
 };
+gdjs.MineCode.eventsList51 = function(runtimeScene) {
+
+{
+
+
+gdjs.MineCode.userFunc0xb20230(runtimeScene);
+
+}
+
+
+};gdjs.MineCode.userFunc0x9f4490 = function GDJSInlineCode(runtimeScene) {
+"use strict";
+  const vars = runtimeScene.getVariables(), V = (n) => vars.get(n), L = runtimeScene.lampyre;
+  const all = (n) => runtimeScene.getObjects(n), ov = (o, n) => o.getVariables().get(n), player = all('Player')[0];
+  if (!L || !player) return;
+  if (!L.guide) {
+    const cree = (n, z) => { const o = runtimeScene.createObject(n); o.setLayer('UI'); o.setZOrder(z); o.hide(true); return o; };
+    L.guide = { fleche: cree('GuideFleche', 31), icone: cree('GuideIcone', 30), t: 0,
+      etapes: V('Zone').getChild('Guide').getAsString().split('|').filter((s) => s.trim() && s.trim() !== '0').map((s) => {
+        const [icone, c, ...si] = s.trim().split(/ +/);
+        return { icone, cibles: c.split(';').map((q) => q.split(',').map(Number)), si: si.map((q) => { const non = q[0] === '!'; if (non) q = q.slice(1); return { non, k: q[0], v: q.slice(1).split(',').map(Number) }; }) };
+      }) };
+    L.guide.fleche.setColor('255;205;110');
+  }
+  const G = L.guide; G.t += runtimeScene.getElapsedTime() / 1000;
+  G.fleche.hide(true); G.icone.hide(true); G.but = null;
+  const x = player.getX(), y = player.getY();
+  if (V('State').getAsString() !== 'play' || L.arenes.some((a) => a.etat === 'combat' && x > a.x1 - 48 && y > a.y1 - 48 && x < a.x2 + 48 && y < a.y2 + 48)) return;
+  const ici = (n, v) => all(n).find((o) => Math.hypot(o.getX() - v[0], o.getY() - v[1]) < 6);
+  const vrai = (q) => { const v = q.v; let r;
+    if (q.k === 'm') r = V('Maree').getAsNumber() === v[0];
+    else if (q.k === 'g') r = L.ouverts.includes(v[0]);
+    else if (q.k === 'b') { const o = ici('Brasier', v); r = !!o && ov(o, 'Lit').getAsBoolean(); }
+    else if (q.k === 'c') { const o = ici('Coffre', v); r = !!o && ov(o, 'Ouvert').getAsBoolean(); }
+    else if (q.k === 'p') r = !all('PorteCle').some((p) => p.getAnimationName().endsWith('Fermee')) && !all('Passage').some((p) => ov(p, 'Cle').getAsBoolean() && !ov(p, 'Ouvert').getAsBoolean());
+    else r = x >= v[0] && y >= v[1] && x < v[2] && y < v[3];
+    return r !== q.non; };
+  const e = G.etapes.find((s) => s.si.every(vrai)); if (!e) return;
+  const c = e.cibles.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
+  G.but = e.icone + ' ' + c.join(',');
+  if (Math.hypot(c[0] - x, c[1] - y) < 26) return;
+  // Position du but sur l'ecran
+  const jeu = runtimeScene.getGame(), W = jeu.getGameResolutionWidth(), H = jeu.getGameResolutionHeight(), cam = runtimeScene.getLayer(''), zoom = cam.getCameraZoom();
+  const ex = W / 2 + (c[0] - cam.getCameraX()) * zoom, ey = H / 2 + (c[1] - cam.getCameraY()) * zoom, bat = Math.sin(G.t * 6) * 5;
+  // Coins deja pris : barre de flamme, mini carte, commandes tactiles
+  const salles = V('Zone').getChild('Salles').getAsString().split('|').map((s) => s.trim().split(' ').map(Number));
+  const coins = [[0, 0, 440, 140], [W - 44 - 16 * Math.max(12, ...salles.map((s) => s[5] + s[7])), 0, W, 44 + 16 * Math.max(...salles.map((s) => s[6] + s[8]))]];
+  if (V('TouchMode').getAsBoolean()) for (const n of ['Joystick', 'FireButton']) { const o = all(n)[0]; if (o && !o.isHidden()) { const a = o.getCenterXInScene(), b = o.getCenterYInScene(), r = o.getWidth() / 2; coins.push([a - r, b - r, a + r, b + r]); } }
+  const plein = all('BoutonEcran')[0]; if (plein && !plein.isHidden()) coins[0][3] = plein.getY() + plein.getHeight() + 6;
+  const pris = (a, b, m) => coins.find((k) => a > k[0] - m && a < k[2] + m && b > k[1] - m && b < k[3] + m);
+  G.fleche.setScale(3); G.fleche.hide(false);
+  const pose = (o, a, b) => o.setCenterPositionInScene(Math.round(a), Math.round(b));
+  if (ex > 50 && ex < W - 50 && ey > 110 && ey < H - 20 && !pris(ex, ey - 70, 0)) {
+    // Le but est visible : la fleche se pose au-dessus de lui
+    G.fleche.setAngle(90); pose(G.fleche, ex, ey - (e.icone === 'Porte' || e.icone === 'Sortie' ? 110 : 76) + bat); return;
+  }
+  // Sinon elle se range au bord de l'ecran, dans sa direction, avec l'image du but a cote
+  const dx = ex - W / 2, dy = ey - H / 2, d = Math.hypot(dx, dy) || 1, k = Math.min((W / 2 - 46) / Math.abs(dx || 0.001), (H / 2 - 46) / Math.abs(dy || 0.001));
+  let ax = W / 2 + dx * k, ay = H / 2 + dy * k;
+  const gene = pris(ax, ay, 40);
+  if (gene) { const choix = [[gene[0] - 42, ay], [gene[2] + 42, ay], [ax, gene[1] - 42], [ax, gene[3] + 42]].filter(([a, b]) => a >= 44 && a <= W - 44 && b >= 44 && b <= H - 44).sort((p, q) => Math.hypot(p[0] - ax, p[1] - ay) - Math.hypot(q[0] - ax, q[1] - ay)); if (choix.length) [ax, ay] = choix[0]; }
+  const ux = dx / d, uy = dy / d;
+  G.fleche.setAngle(Math.atan2(dy, dx) * 180 / Math.PI); pose(G.fleche, ax + ux * bat, ay + uy * bat);
+  G.icone.hide(false); G.icone.setAnimationName(e.icone); G.icone.setScale(1); G.icone.setScale(54 / Math.max(G.icone.getWidth(), G.icone.getHeight())); pose(G.icone, ax - ux * 60, ay - uy * 60);
+};
 gdjs.MineCode.eventsList52 = function(runtimeScene) {
 
 {
 
 
-gdjs.MineCode.userFunc0x2555650(runtimeScene);
+gdjs.MineCode.userFunc0x9f4490(runtimeScene);
 
 }
 
@@ -4166,6 +4253,13 @@ gdjs.MineCode.eventsList42(runtimeScene);
 {
 
 
+gdjs.MineCode.eventsList45(runtimeScene);
+}
+
+
+{
+
+
 gdjs.MineCode.eventsList46(runtimeScene);
 }
 
@@ -4180,7 +4274,7 @@ gdjs.MineCode.eventsList47(runtimeScene);
 {
 
 
-gdjs.MineCode.eventsList48(runtimeScene);
+gdjs.MineCode.eventsList49(runtimeScene);
 }
 
 
@@ -4609,6 +4703,27 @@ gdjs.MineCode.GDFumeeObjects4.length = 0;
 gdjs.MineCode.GDFumeeObjects5.length = 0;
 gdjs.MineCode.GDFumeeObjects6.length = 0;
 gdjs.MineCode.GDFumeeObjects7.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects1.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects2.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects3.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects4.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects5.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects6.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects7.length = 0;
+gdjs.MineCode.GDGuideIconeObjects1.length = 0;
+gdjs.MineCode.GDGuideIconeObjects2.length = 0;
+gdjs.MineCode.GDGuideIconeObjects3.length = 0;
+gdjs.MineCode.GDGuideIconeObjects4.length = 0;
+gdjs.MineCode.GDGuideIconeObjects5.length = 0;
+gdjs.MineCode.GDGuideIconeObjects6.length = 0;
+gdjs.MineCode.GDGuideIconeObjects7.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects1.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects2.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects3.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects4.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects5.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects6.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects7.length = 0;
 
 gdjs.MineCode.eventsList53(runtimeScene);
 gdjs.MineCode.GDWallsObjects1.length = 0;
@@ -5010,6 +5125,27 @@ gdjs.MineCode.GDFumeeObjects4.length = 0;
 gdjs.MineCode.GDFumeeObjects5.length = 0;
 gdjs.MineCode.GDFumeeObjects6.length = 0;
 gdjs.MineCode.GDFumeeObjects7.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects1.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects2.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects3.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects4.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects5.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects6.length = 0;
+gdjs.MineCode.GDGuideFlecheObjects7.length = 0;
+gdjs.MineCode.GDGuideIconeObjects1.length = 0;
+gdjs.MineCode.GDGuideIconeObjects2.length = 0;
+gdjs.MineCode.GDGuideIconeObjects3.length = 0;
+gdjs.MineCode.GDGuideIconeObjects4.length = 0;
+gdjs.MineCode.GDGuideIconeObjects5.length = 0;
+gdjs.MineCode.GDGuideIconeObjects6.length = 0;
+gdjs.MineCode.GDGuideIconeObjects7.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects1.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects2.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects3.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects4.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects5.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects6.length = 0;
+gdjs.MineCode.GDBoutonEcranObjects7.length = 0;
 
 
 return;

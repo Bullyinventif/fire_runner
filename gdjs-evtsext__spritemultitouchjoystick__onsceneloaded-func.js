@@ -9,7 +9,7 @@ gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded = {};
 gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.idToCallbackMap = new Map();
 
 
-gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.userFunc0xc2a960 = function GDJSInlineCode(runtimeScene, eventsFunctionContext) {
+gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.userFunc0x11c5760 = function GDJSInlineCode(runtimeScene, eventsFunctionContext) {
 "use strict";
 const extensionVariables = runtimeScene.getVariablesForExtension("SpriteMultitouchJoystick");
 if (extensionVariables) {
@@ -21,7 +21,7 @@ gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.eventsList0 = function(run
 {
 
 
-gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.userFunc0xc2a960(runtimeScene, eventsFunctionContext);
+gdjs.evtsExt__SpriteMultitouchJoystick__onSceneLoaded.userFunc0x11c5760(runtimeScene, eventsFunctionContext);
 
 }
 
